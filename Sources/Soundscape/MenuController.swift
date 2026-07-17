@@ -7,7 +7,10 @@ final class MenuController: NSObject {
     private let audio: AudioController
     private var settings = AppSettings()
     private let loginItems = LoginItemController()
+    private let sleepTimer = SleepTimer()
     private var soundItems: [Sound: NSMenuItem] = [:]
+    private var sleepItems: [SleepDuration: NSMenuItem] = [:]
+    private let sleepOffItem = NSMenuItem()
     private let playItem = NSMenuItem()
     private let pauseItem = NSMenuItem()
     private let stopItem = NSMenuItem()
@@ -19,6 +22,10 @@ final class MenuController: NSObject {
         configureStatusItem()
         buildMenu()
         audio.onStateChange = { [weak self] _ in self?.refresh() }
+        sleepTimer.onExpire = { [weak self] in
+            self?.audio.stop()
+            self?.refresh()
+        }
         refresh()
     }
 
@@ -58,6 +65,7 @@ final class MenuController: NSObject {
         menu.addItem(playItem)
         menu.addItem(pauseItem)
         menu.addItem(stopItem)
+        menu.addItem(sleepTimerItem())
         menu.addItem(.separator())
 
         configure(loginItem, title: "Start at Login", action: #selector(toggleLogin), key: "")
@@ -66,12 +74,45 @@ final class MenuController: NSObject {
         menu.addItem(item("Quit Soundscape", #selector(NSApplication.terminate(_:)), key: "q"))
     }
 
+    private func sleepTimerItem() -> NSMenuItem {
+        let submenu = NSMenu()
+        configure(sleepOffItem, title: "Off", action: #selector(cancelSleepTimer), key: "")
+        submenu.addItem(sleepOffItem)
+        submenu.addItem(.separator())
+        for duration in SleepDuration.allCases {
+            let item = item(duration.title, #selector(setSleepTimer(_:)))
+            item.representedObject = duration.rawValue
+            submenu.addItem(item)
+            sleepItems[duration] = item
+        }
+        let parent = NSMenuItem(title: "Sleep Timer", action: nil, keyEquivalent: "")
+        parent.submenu = submenu
+        return parent
+    }
+
     @objc private func play() {
         do { try audio.play() } catch { show(error) }
     }
 
     @objc private func pause() { audio.pause() }
-    @objc private func stop() { audio.stop() }
+
+    @objc private func stop() {
+        sleepTimer.cancel()
+        audio.stop()
+    }
+
+    @objc private func setSleepTimer(_ sender: NSMenuItem) {
+        guard audio.state != .stopped,
+              let minutes = sender.representedObject as? Int,
+              let duration = SleepDuration(rawValue: minutes) else { return }
+        sleepTimer.start(duration)
+        refresh()
+    }
+
+    @objc private func cancelSleepTimer() {
+        sleepTimer.cancel()
+        refresh()
+    }
 
     @objc private func selectSound(_ sender: NSMenuItem) {
         guard let rawValue = sender.representedObject as? String,
@@ -95,6 +136,12 @@ final class MenuController: NSObject {
         playItem.isEnabled = audio.state != .playing
         pauseItem.isEnabled = audio.state == .playing
         stopItem.isEnabled = audio.state != .stopped
+        sleepOffItem.state = sleepTimer.duration == nil ? .on : .off
+        sleepOffItem.isEnabled = sleepTimer.duration != nil
+        sleepItems.forEach {
+            $0.value.state = $0.key == sleepTimer.duration ? .on : .off
+            $0.value.isEnabled = audio.state != .stopped
+        }
         loginItem.state = loginItems.isEnabled ? .on : .off
         statusItem.button?.image = NSImage(
             systemSymbolName: audio.state == .playing ? "waveform.circle.fill" : "waveform",

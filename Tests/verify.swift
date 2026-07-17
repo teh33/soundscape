@@ -28,4 +28,7 @@ require(settings.sound == .rain, "sound persistence")
 for sound in [Sound.rain, .ocean, .fireplace] {
     require(sound.recordingName != nil, "\(sound.title) recording mapping")
 }
-print("Verified 3 noise generators, 3 recording mappings, and settings persistence.")
+for duration in SleepDuration.allCases {
+    require(duration.interval == Double(duration.rawValue * 60), "\(duration.title) interval")
+}
+print("Verified 3 noise generators, 3 recording mappings, sleep durations, and settings persistence.")

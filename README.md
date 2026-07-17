@@ -29,6 +29,8 @@ The build is ad-hoc signed for local use. macOS may ask you to confirm opening a
 
 Click the waveform in the menu bar. Choose a sound, then use **Play**, **Pause**, or **Stop**. Soundscape follows macOS system output volume. The chosen sound persists between launches.
 
+The **Sleep Timer** can stop playback after 15 minutes, 30 minutes, or 1 hour. It counts elapsed time while playback is paused, can be replaced or cancelled, and resets whenever you stop playback.
+
 **Start at Login** launches the menu-bar app in the stopped state. It never starts audio automatically. The option uses macOS's supported login-item service and works when Soundscape runs from a stable location such as `/Applications`. Registered items appear in **System Settings → General → Login Items**.
 
 ## Resource design
